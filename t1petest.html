@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TypeCraft+ — Typing Test (Deutsch, Register & Email confirm)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: linear-gradient(180deg,#07103a 0%, #08122a 100%); color: #e6eef8; }
+    .card { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); backdrop-filter: blur(6px); }
+    .char.correct { color: #7ee787; }
+    .char.incorrect { color: #ff7b7b; }
+    .char.current { text-decoration: underline; text-decoration-color: rgba(255,255,255,0.15); }
+    .small-muted { color: #9fb0d6; font-size: 0.9rem; }
+  </style>
+</head>
+<body class="min-h-screen font-sans">
+  <div class="max-w-6xl mx-auto p-6">
+
+    <header class="flex items-center justify-between mb-6">
+      <h1 class="text-3xl font-extrabold">TypeCraft+</h1>
+
+      <!-- AUTH (top-right) -->
+      <div id="top-auth" class="flex items-center gap-3">
+        <div id="top-user-area"></div>
+        <button id="top-login-btn" class="px-3 py-1 rounded bg-slate-700/60">Login</button>
+        <button id="top-register-btn" class="px-3 py-1 rounded bg-emerald-600/60">Register</button>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- left: user panel / import wordlist -->
+      <section class="card p-5 rounded-lg shadow-lg lg:col-span-1">
+        <h2 class="text-xl font-semibold mb-3">Benutzer & Wortliste</h2>
+
+        <div id="auth-panel">
+          <!-- inline forms shown modally; top buttons toggle them -->
+          <div id="status-box" class="mb-3 small-muted">Nicht angemeldet</div>
+          <div>
+            <label class="block text-sm small-muted">Lade deutsche Wortliste (10FastFingers kompatibel)</label>
+            <div class="mt-2 flex gap-2">
+              <button id="load-default-de" class="p-2 rounded bg-indigo-600">Load top 200 DE</button>
+              <button id="paste-import" class="p-2 rounded bg-slate-600">Paste 10FF text</button>
+            </div>
+            <textarea id="import-area" class="w-full mt-2 p-2 rounded bg-slate-900/50 hidden" rows="6" placeholder="Füge 10fastfingers Text hier ein und klicke Import"></textarea>
+            <div class="mt-2">
+              <button id="import-btn" class="p-2 rounded bg-emerald-600 hidden">Importieren</button>
+            </div>
+            <div class="mt-4 small-muted">
+              <div><strong>Aktuelle Wortliste:</strong> <span id="wl-count">keine</span> Wörter</div>
+            </div>
+          </div>
+
+          <hr class="my-3"/>
+
+          <div class="small-muted text-sm">Wenn du Bestätigungs-Mails möchtest, kannst du das Backend starten (siehe Readme). Wenn das Backend läuft, wird beim Registrieren eine Bestätigungsmail gesendet.</div>
+        </div>
+
+        <div id="profile-panel" class="mt-4 hidden">
+          <h3 class="font-semibold">Profil</h3>
+          <p id="profile-name" class="text-lg"></p>
+          <p id="profile-email" class="small-muted"></p>
+          <p id="profile-status" class="mt-2"></p>
+          <div class="mt-3 flex gap-2">
+            <button id="btn-logout" class="bg-rose-600 p-2 rounded">Logout</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- center: typing area -->
+      <section class="card p-6 rounded-lg shadow-lg lg:col-span-2">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-2xl font-bold">Typing Test</h2>
+            <p class="small-muted">Deutsch-ready — nutze die importierte 10FastFingers-Liste oder die built-in Liste.</p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <select id="preset" class="p-2 rounded bg-slate-800/60">
+              <option value="de-default">Deutsch (Top200)</option>
+              <option value="quotes">Zitate</option>
+              <option value="programming">Programmierung</option>
+              <option value="pangrams">Pangrams</option>
+            </select>
+            <select id="mode-select" class="p-2 rounded bg-slate-800/60">
+              <option value="time">Zeit (30s)</option>
+              <option value="words">Wörter (25)</option>
+            </select>
+            <button id="btn-start" class="bg-indigo-600 p-2 rounded">Start</button>
+            <button id="btn-reset" class="bg-slate-600 p-2 rounded">Reset</button>
+          </div>
+        </div>
+
+        <div id="passage" class="p-4 rounded border border-slate-700 h-44 overflow-auto text-lg leading-8 bg-black/20"></div>
+
+        <div class="mt-4 flex gap-3">
+          <textarea id="input" rows="3" class="flex-1 p-3 rounded bg-slate-900/60" placeholder="Tippe hier..." disabled></textarea>
+
+          <div class="w-64 p-3 rounded bg-slate-800/40">
+            <div class="mb-3"><div class="text-sm small-muted">WPM</div><div id="stat-wpm" class="text-2xl font-bold">0</div></div>
+            <div class="mb-3"><div class="text-sm small-muted">Accuracy</div><div id="stat-acc" class="text-2xl font-bold">100%</div></div>
+            <div class="mb-3"><div class="text-sm small-muted">Time</div><div id="stat-time" class="text-2xl font-bold">0s</div></div>
+            <div class="mt-3 small-muted text-xs">Theme, Options etc. in Settings</div>
+          </div>
+        </div>
+
+        <div id="result-area" class="mt-4 hidden">
+          <h3 class="font-semibold">Result</h3>
+          <p id="result-summary"></p>
+          <div class="mt-2 flex gap-2">
+            <button id="save-result" class="bg-emerald-600 p-2 rounded">Save</button>
+            <button id="new-test" class="bg-indigo-600 p-2 rounded">New test</button>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <footer class="mt-8 text-center small-muted">TypeCraft+ — lokal • E-Mail Confirm optional</footer>
+  </div>
+
+  <!-- settings modal -->
+  <div id="settings-modal" class="fixed inset-0 hidden items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-2xl card p-5 rounded">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl">Settings</h3>
+        <button id="close-settings" class="p-2">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="block small-muted">Time limit (s)</label><input id="setting-time" type="number" class="w-full p-2 rounded bg-slate-800/50" value="30"/></div>
+        <div><label class="block small-muted">Word count</label><input id="setting-words" type="number" class="w-full p-2 rounded bg-slate-800/50" value="25"/></div>
+        <div><label class="block small-muted">Backend base URL (optional)</label><input id="setting-backend" class="w-full p-2 rounded bg-slate-800/50" placeholder="http://127.0.0.1:5001"/></div>
+      </div>
+
+      <div class="mt-4 text-right">
+        <button id="save-settings" class="bg-indigo-600 p-2 rounded">Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ================= CONFIG ================= */
+// If you run the optional Flask backend, set BACKEND_BASE to that address (default uses localhost)
+let BACKEND_BASE = "http://127.0.0.1:5001";
+
+/* ================ Data & Helpers ============== */
+const DB = {
+  usersKey: 'tc_users_v2',
+  currentKey: 'tc_current_v2',
+  wlKey: 'tc_wordlist_v2',
+  resultsKey: 'tc_results_v2'
+};
+
+function loadUsers(){ return JSON.parse(localStorage.getItem(DB.usersKey) || '{}'); }
+function saveUsers(u){ localStorage.setItem(DB.usersKey, JSON.stringify(u)); }
+function currentUser(){ return localStorage.getItem(DB.currentKey); }
+function setCurrentUser(u){ if(u) localStorage.setItem(DB.currentKey, u); else localStorage.removeItem(DB.currentKey); }
+
+/* simple non-crypto hash (demo only) */
+function hashPw(p){ let h=0; for(let i=0;i<p.length;i++){ h=((h<<5)-h)+p.charCodeAt(i); h |=0;} return String(h); }
+
+/* ============== default German top ~200 words (from public practice lists) ============== */
+const DEFAULT_DE_WORDS = (`der die und in den von zu mit sich des auf für ist dem nicht ein Die Wir Sie war er sie es
+ich auch als an nach wie im dass er hatte vor dies sind man noch bei durch gegen zwischen unter über zum mehr wurde
+so oder ihre wurde sein hatte aus bei ihm wenn schon aber den wird sie hatten einer dort hier sein bei uns ohne
+viel Zeit Jahr heute Woche Monat Tag Jahr gar sollte können machen sagen geben kommen gehen sehen lassen finden
+Bleiben arbeiten spielen schreiben lesen sprechen essen trinken schlafen lernen Lehrer Schule Stadt Land erstes
+zweites drittes Wort Wörter groß klein alt neu jung schön stark schnell langsam heiß kalt kurz lang gut schlecht`).split(/\s+/);
+
+/* Wordlist storage / import */
+function setWordlist(arr){ localStorage.setItem(DB.wlKey, JSON.stringify(arr)); document.getElementById('wl-count').textContent = arr.length; }
+function getWordlist(){ return JSON.parse(localStorage.getItem(DB.wlKey) || '[]'); }
+
+/* initialize default if none */
+if(!localStorage.getItem(DB.wlKey)){ setWordlist(DEFAULT_DE_WORDS); }
+
+/* ============= UI wiring =============== */
+const topLoginBtn = document.getElementById('top-login-btn');
+const topRegisterBtn = document.getElementById('top-register-btn');
+const topUserArea = document.getElementById('top-user-area');
+const statusBox = document.getElementById('status-box');
+const profilePanel = document.getElementById('profile-panel');
+const profileName = document.getElementById('profile-name');
+const profileEmail = document.getElementById('profile-email');
+const profileStatus = document.getElementById('profile-status');
+const btnLogout = document.getElementById('btn-logout');
+const loadDefaultBtn = document.getElementById('load-default-de');
+const pasteImportBtn = document.getElementById('paste-import');
+const importArea = document.getElementById('import-area');
+const importBtn = document.getElementById('import-btn');
+
+function updateTopUI(){
+  const cur = currentUser();
+  if(cur){
+    topUserArea.innerHTML = `<span class="px-3 py-1 rounded bg-slate-700/40">${cur}</span>`;
+    statusBox.textContent = `Angemeldet: ${cur}`;
+    profilePanel.classList.remove('hidden');
+    profileName.textContent = cur;
+    // show if email confirmed (if using backend)
+    const users = loadUsers();
+    const u = users[cur] || {};
+    profileEmail.textContent = u.email? `E-Mail: ${u.email}` : '';
+    profileStatus.textContent = u.confirmed ? 'E-Mail bestätigt' : (u.email ? 'E-Mail nicht bestätigt' : 'Keine E-Mail hinterlegt');
+  } else {
+    topUserArea.innerHTML = '';
+    statusBox.textContent = 'Nicht angemeldet';
+    profilePanel.classList.add('hidden');
+  }
+}
+updateTopUI();
+
+/* ---- Register / Login modal (simple prompt flows) ---- */
+topRegisterBtn.addEventListener('click', async ()=>{
+  const users = loadUsers();
+  const username = prompt('Neuer Benutzername (nur Buchstaben/Zahlen)')?.trim();
+  if(!username) return;
+  if(users[username]) { alert('Benutzername existiert'); return; }
+  const email = prompt('E-Mail (optional, für Bestätigung)')?.trim() || '';
+  const pw = prompt('Passwort') || '';
+  if(!pw){ alert('Passwort benötigt'); return; }
+  // create user locally first (unconfirmed)
+  users[username] = { pw: hashPw(pw), display: username, email: email, confirmed: false };
+  saveUsers(users);
+  setCurrentUser(username);
+  updateTopUI();
+  alert('Registriert & eingeloggt (lokal).');
+  // if backend configured -> try to register remote for email confirm
+  if(email && confirm('Willst du eine Bestätigungs-E-Mail senden (benötigt Backend)?')){
+    try{
+      const backend = document.getElementById('setting-backend').value || BACKEND_BASE;
+      const res = await fetch((backend.replace(/\/$/,'')) + '/api/register', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username, email})
+      });
+      if(res.ok){ alert('Bestätigungs-E-Mail angefordert – check deine Mail (oder backend logs)'); }
+      else { const t = await res.text(); alert('Backend error: '+t); }
+    }catch(e){ alert('Konnte Backend nicht erreichen: '+e.message); }
+  }
+});
+
+topLoginBtn.addEventListener('click', ()=>{
+  const username = prompt('Benutzername')?.trim(); if(!username) return;
+  const pw = prompt('Passwort')||'';
+  const users = loadUsers();
+  if(!users[username] || users[username].pw !== hashPw(pw)){ alert('Ungültig'); return; }
+  if(users[username].email && users[username].confirmed === false){
+    if(!confirm('E-Mail noch nicht bestätigt. Weiter trotzdem?')) return;
+  }
+  setCurrentUser(username);
+  updateTopUI();
+  alert('Willkommen zurück '+username);
+});
+
+btnLogout && btnLogout.addEventListener('click', ()=>{ setCurrentUser(null); updateTopUI(); });
+
+/* ========== import / load wordlist ========== */
+loadDefaultBtn.addEventListener('click', ()=>{
+  setWordlist(DEFAULT_DE_WORDS);
+  alert('Deutsche Top-200 geladen (lokal).');
+});
+pasteImportBtn.addEventListener('click', ()=>{
+  importArea.classList.toggle('hidden');
+  importBtn.classList.toggle('hidden');
+  importArea.focus();
+});
+importBtn.addEventListener('click', ()=>{
+  const t = importArea.value.trim();
+  if(!t){ alert('Kein Text'); return; }
+  // try to split by whitespace and remove duplicates
+  const arr = Array.from(new Set(t.split(/\s+/).map(x=>x.trim()).filter(Boolean)));
+  setWordlist(arr); alert('Import fertig — '+arr.length+' Wörter.');
+  importArea.value=''; importArea.classList.add('hidden'); importBtn.classList.add('hidden');
+});
+
+/* ============== Typing engine (German aware) ============== */
+const passageEl = document.getElementById('passage');
+const inputEl = document.getElementById('input');
+const presetSel = document.getElementById('preset');
+const modeSel = document.getElementById('mode-select');
+const btnStart = document.getElementById('btn-start');
+const btnReset = document.getElementById('btn-reset');
+const statWpm = document.getElementById('stat-wpm');
+const statAcc = document.getElementById('stat-acc');
+const statTime = document.getElementById('stat-time');
+const resultArea = document.getElementById('result-area');
+const resultSummary = document.getElementById('result-summary');
+
+let state = { running:false, startTS:0, elapsed:0, mode:'time', timeLimit:30, wordCount:25, targetText:'', tokens:[], pos:0, correct:0, incorrect:0 };
+
+function buildTarget(){
+  let wl = getWordlist();
+  if(presetSel.value === 'de-default'){ // build word-count depending on mode
+    if(modeSel.value === 'words'){
+      const wc = Number(document.getElementById('setting-words').value)||25;
+      // pick random sequence of wc words
+      let arr = [];
+      for(let i=0;i<wc;i++){ arr.push(wl[Math.floor(Math.random()*wl.length)]); }
+      state.targetText = arr.join(' ');
+    } else {
+      // time mode: build ~200-300 char passage
+      let arr=[]; while(arr.join(' ').length < 220){ arr.push(wl[Math.floor(Math.random()*wl.length)]); }
+      state.targetText = arr.join(' ').slice(0,280);
+    }
+  } else if(presetSel.value === 'quotes'){
+    state.targetText = "Das Leben ist das, was passiert, während du eifrig dabei bist, andere Pläne zu machen.";
+  } else if(presetSel.value==='programming'){
+    state.targetText = "function hallo(){ console.log('Hallo Welt'); } // Typing programmierbeispiele";
+  } else {
+    state.targetText = "sphinx of black quartz, judge my vow.";
+  }
+  state.tokens = state.targetText.split('');
+  state.pos=0; state.correct=0; state.incorrect=0;
+  renderPassage();
+}
+
+function renderPassage(){
+  passageEl.innerHTML=''; state.tokens.forEach((ch,i)=>{
+    const span=document.createElement('span'); span.textContent=ch; span.className='char';
+    if(i===state.pos) span.classList.add('current');
+    passageEl.appendChild(span);
+  });
+}
+
+function startTest(){
+  if(state.running) return;
+  state.running=true; state.startTS=Date.now(); state.elapsed=0; inputEl.value=''; inputEl.disabled=false; inputEl.focus();
+  resultArea.classList.add('hidden'); tick();
+}
+function resetTest(){ state.running=false; inputEl.disabled=true; renderPassage(); statWpm.textContent='0'; statAcc.textContent='100%'; statTime.textContent='0s'; }
+
+btnStart.addEventListener('click', ()=>{ state.mode=modeSel.value; state.timeLimit=Number(document.getElementById('setting-time').value)||30; state.wordCount=Number(document.getElementById('setting-words').value)||25; buildTarget(); startTest(); });
+btnReset.addEventListener('click', ()=>{ resetTest(); });
+
+inputEl.addEventListener('input', (e)=>{ if(!state.running) return; const val=e.target.value; let correctCount=0; for(let i=0;i<val.length;i++){ if(val[i] === state.tokens[i]) correctCount++; } state.correct=correctCount; state.incorrect=val.length-correctCount; state.pos=val.length; const spans = passageEl.querySelectorAll('.char'); spans.forEach((sp,i)=>{ sp.classList.remove('correct','incorrect','current'); if(i<state.pos){ sp.classList.add(val[i] === state.tokens[i] ? 'correct':'incorrect'); } if(i===state.pos) sp.classList.add('current'); }); updateStats(); if(state.mode==='words' && state.pos>=state.tokens.length){ finishTest(); } });
+
+function updateStats(){ const elapsed=(Date.now()-state.startTS)/1000; state.elapsed=elapsed; const minutes = Math.max(1/60, elapsed/60); const wordsTyped = state.pos/5; const wpm = Math.round(wordsTyped / minutes); const acc = Math.max(0, Math.round((state.correct / Math.max(1, state.pos))*100)); statWpm.textContent = isFinite(wpm) ? wpm : 0; statAcc.textContent = acc + "%"; statTime.textContent = Math.floor(elapsed)+"s"; }
+
+function tick(){ if(!state.running) return; const now=Date.now(); const elapsed=(now-state.startTS)/1000; state.elapsed=elapsed; if(state.mode==='time' && elapsed >= state.timeLimit){ finishTest(); return; } updateStats(); requestAnimationFrame(tick); }
+
+function finishTest(){ state.running=false; inputEl.disabled=true; const minutes=Math.max(1/60, state.elapsed/60); const wpm=Math.round((state.correct/5)/minutes); const acc=Math.max(0, Math.round((state.correct / Math.max(1, state.pos))*100)); resultSummary.textContent = `WPM: ${wpm} • Accuracy: ${acc}% • Time: ${Math.floor(state.elapsed)}s`; resultArea.classList.remove('hidden'); }
+
+/* Save results locally */
+document.getElementById('save-result').addEventListener('click', ()=>{
+  const cur = currentUser(); if(!cur){ alert('Bitte einloggen, um Ergebnisse zu speichern'); return; }
+  const res = JSON.parse(localStorage.getItem(DB.resultsKey) || '{}'); res[cur] = res[cur] || []; res[cur].push({wpm:statWpm.textContent, acc:statAcc.textContent, time:statTime.textContent, ts:Date.now()}); localStorage.setItem(DB.resultsKey, JSON.stringify(res)); alert('Ergebnis gespeichert'); });
+
+document.getElementById('new-test').addEventListener('click', ()=>{ resetTest(); startTest(); });
+
+/* settings modal wiring */
+document.getElementById('btn-open-settings')?.addEventListener('click', ()=> document.getElementById('settings-modal').classList.remove('hidden'));
+document.getElementById('close-settings')?.addEventListener('click', ()=> document.getElementById('settings-modal').classList.add('hidden'));
+document.getElementById('save-settings')?.addEventListener('click', ()=>{
+  const backend = document.getElementById('setting-backend').value.trim();
+  if(backend) BACKEND_BASE = backend;
+  document.getElementById('settings-modal').classList.add('hidden'); alert('Settings gespeichert');
+});
+
+/* init UI */
+document.getElementById('wl-count').textContent = getWordlist().length;
+buildTarget(); renderPassage(); resetTest(); updateTopUI();
+</script>
+</body>
+</html>
